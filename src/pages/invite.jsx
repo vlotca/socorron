@@ -45,8 +45,8 @@ export function InviteCard() {
       ) : (
         <p className="small muted">Comparte tu enlace o enseña el QR. Se registran con tu código ya puesto.</p>
       )}
-      <div className="invite-code" aria-label="Tu código">{code}</div>
-      <button className="btn" onClick={() => setVerQr(!verQr)} aria-expanded={verQr}>{verQr ? 'Ocultar QR' : '📱 Mostrar QR para escanear'}</button>
+      <button className="btn" onClick={() => setVerQr(!verQr)} aria-expanded={verQr}>{verQr ? 'Ocultar código y QR' : '📱 Mostrar mi código y QR'}</button>
+      {verQr && <div className="invite-code" aria-label="Tu código">{code}</div>}
       {verQr && qr && (
         <div className="invite-qr">
           <img src={qr} alt={'QR con tu enlace de invitación ' + code} />
