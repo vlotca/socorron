@@ -172,6 +172,8 @@ export function NewJob({ proId, urgent, query }) {
     setBusy(true)
     setErr('')
     try {
+      if (urgent && f.description.trim().length < 20) throw new Error('Describe la avería con un poco más de detalle (qué pasa, dónde, desde cuándo).')
+      if (urgent && f.photos.length === 0) throw new Error('En una urgencia hay que añadir al menos una foto de la avería.')
       if (!dir) throw new Error('Elige tu dirección de la lista y pon el número.')
       if (!f.disponible.trim()) throw new Error(urgent ? 'Indica cuándo estás disponible.' : 'Elige qué días puede pasar el profesional.')
       const { zone, town, address } = dir
@@ -228,10 +230,10 @@ export function NewJob({ proId, urgent, query }) {
               ))}
             </div>
           </label>
-          <label>¿Qué pasa? Cuéntalo con detalle
-            <textarea rows={4} value={f.description} onChange={set('description')} required placeholder="Ej.: pierde agua el latiguillo del lavabo, el suelo está mojado…" />
+          <label>¿Qué pasa? Cuéntalo con detalle{urgent && <span className="small muted"> (obligatorio)</span>}
+            <textarea rows={4} value={f.description} onChange={set('description')} required minLength={urgent ? 20 : undefined} placeholder="Ej.: pierde agua el latiguillo del lavabo, el suelo está mojado…" />
           </label>
-          <label>Fotos (ayudan mucho)<PhotoPicker photos={f.photos} setPhotos={set('photos')} /></label>
+          <label>{urgent ? <>Fotos de la avería <span className="small muted">(obligatorio, al menos 1)</span></> : 'Fotos (ayudan mucho)'}<PhotoPicker photos={f.photos} setPhotos={set('photos')} /></label>
           {!otra ? (
             <div className="field">
               <span className="field-label">Dirección</span>
