@@ -12,12 +12,13 @@ export function InviteCard() {
   const inv = useLoad(() => api.misInvitaciones(), [])
   const [qr, setQr] = useState('')
   const [copiado, setCopiado] = useState(false)
+  const [verQr, setVerQr] = useState(false)
   const code = inv.data?.code
   const link = code ? enlaceDe(code) : ''
   useEffect(() => {
-    if (!link) return
+    if (!link || !verQr || qr) return
     import('qrcode').then((Q) => Q.toDataURL(link, { width: 600, margin: 2, errorCorrectionLevel: 'M' })).then(setQr).catch(() => {})
-  }, [link])
+  }, [link, verQr]) // eslint-disable-line
   if (!code) return null
   const isPro = me.role === 'pro'
   const texto = isPro
@@ -45,7 +46,8 @@ export function InviteCard() {
         <p className="small muted">Comparte tu enlace o enseña el QR. Se registran con tu código ya puesto.</p>
       )}
       <div className="invite-code" aria-label="Tu código">{code}</div>
-      {qr && (
+      <button className="btn" onClick={() => setVerQr(!verQr)} aria-expanded={verQr}>{verQr ? 'Ocultar QR' : '📱 Mostrar QR para escanear'}</button>
+      {verQr && qr && (
         <div className="invite-qr">
           <img src={qr} alt={'QR con tu enlace de invitación ' + code} />
           <a className="btn sm" href={qr} download={`socorron-${code}.png`}>⬇️ Descargar QR para imprimir</a>

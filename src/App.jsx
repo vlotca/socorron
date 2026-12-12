@@ -74,17 +74,17 @@ export default function App() {
     case 'admin': page = me.is_admin ? <Admin /> : null; break
     default: page = me.role === 'pro' ? <ProHome /> : <ClientHome />
   }
-  const tab = seg[0] === 'trabajos' || seg[0] === 'trabajo' ? 't' : seg[0] === 'perfil' ? 'p' : 'h'
+  const tab = seg[0] === 'trabajos' || seg[0] === 'trabajo' ? 't' : seg[0] === 'perfil' ? 'p' : seg[0] === 'admin' ? 'a' : 'h'
 
   return (
     <SessionCtx.Provider value={{ me, refresh }}>
       <div className="page" key={path}><Suspense fallback={<Loading />}>{page}</Suspense></div>
-      <TabBar tab={tab} />
+      <TabBar tab={tab} admin={me.is_admin} />
     </SessionCtx.Provider>
   )
 }
 
-function TabBar({ tab }) {
+function TabBar({ tab, admin }) {
   const u = useLoad(() => api.unread(), [tab], 20000)
   const unread = (u.data || []).reduce((a, x) => a + x.n, 0)
   return (
@@ -92,6 +92,7 @@ function TabBar({ tab }) {
       <a href="#/" className={tab === 'h' ? 'on' : ''}><span>🏠</span>Inicio</a>
       <a href="#/trabajos" className={tab === 't' ? 'on' : ''}><span>📋{unread > 0 && <i className="tab-badge">{unread}</i>}</span>Trabajos</a>
       <a href="#/perfil" className={tab === 'p' ? 'on' : ''}><span>👤</span>Perfil</a>
+      {admin && <a href="#/admin" className={tab === 'a' ? 'on' : ''}><span>🛠️</span>Admin</a>}
     </nav>
   )
 }

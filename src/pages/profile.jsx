@@ -68,7 +68,6 @@ export function MyProfile() {
             <Stars value={me.rating} count={me.reviews_count} />
           </div>
         </div>
-        {me.is_admin && <button className="btn" onClick={() => go('/admin')}>🛠️ Panel de administración</button>}
         {isPro && <button className="btn sm" onClick={() => go(`/pro/${me.id}`)}>Ver y compartir mi perfil público</button>}
         <InviteCard />
 

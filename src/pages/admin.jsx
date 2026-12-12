@@ -7,7 +7,7 @@ export function Admin() {
   const [tab, setTab] = useState('denuncias')
   return (
     <>
-      <Header title="Administración" back />
+      <Header title="Administración" />
       <main>
         <div className="tabs admin-tabs">
           {[
