@@ -105,11 +105,14 @@ export const PRECIO_URGENCIA = {
   pintura: 150,
   manitas: 150,
 }
+// Noche (20:00-8:00), sábados, domingos y festivos. El servidor decide el precio real (030_tarifa_noche.sql).
+export const PRECIO_URGENCIA_NOCHE = 200
+export const TEXTO_TARIFAS = `${PRECIO_URGENCIA.fontaneria} € + IVA de lunes a viernes de 8:00 a 20:00. ${PRECIO_URGENCIA_NOCHE} € + IVA de noche (20:00-8:00), sábados, domingos y festivos.`
 export const IVA = 0.21
 // Bono de urgencias por invitar (también en SQL: bono_pct, 023_bonos_urgencia.sql)
 export const BONO_PCT = 0.1
 export const conIva = (n) => (Math.round(n * (1 + IVA) * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2 })
-export const TEXTO_PRECIO_URGENCIA = 'Incluye el desplazamiento y la primera hora de trabajo en casa. Si hace falta más tiempo, se acuerda con el profesional. Los materiales pequeños de hasta 15 € (el 10 % del precio) están incluidos; si cuestan más, se pagan aparte.'
+export const TEXTO_PRECIO_URGENCIA = 'Incluye el desplazamiento y la primera hora de trabajo en casa. Si hace falta más tiempo, se acuerda con el profesional. Los materiales pequeños de hasta el 10 % del precio (15 € de día, 20 € de noche y festivos) están incluidos; si cuestan más, se pagan aparte.'
 
 // Modelo de cobro al profesional. Opciones previstas: 'gratis' | 'por_trabajo' | 'cuota'
 export const COBRO = {

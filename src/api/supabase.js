@@ -225,6 +225,9 @@ export function makeSupabaseApi(url, key) {
     async urgenciaADirecta(id) {
       return ok(await sb.rpc('urgencia_a_directa', { job: id }))
     },
+    async tarifaUrgencia() {
+      return ok(await sb.rpc('tarifa_urgencia'))
+    },
     async myActivity() {
       return ok(await sb.rpc('my_activity'))
     },

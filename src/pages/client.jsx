@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, CATEGORIAS_URGENCIA, URGENCIA, PRECIO_URGENCIA, BONO_PCT, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
+import { CATEGORIAS, CATEGORIAS_URGENCIA, URGENCIA, PRECIO_URGENCIA, BONO_PCT, TEXTO_PRECIO_URGENCIA, TEXTO_TARIFAS, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton, UnreadCard } from '../ui'
 import { ZoneSelect } from './auth'
 import { CatIcon, Siren } from '../icons'
@@ -174,7 +174,9 @@ export function NewJob({ proId, urgent, query }) {
   const set = (k) => (v) => setF((f) => ({ ...f, [k]: v?.target ? v.target.value : v }))
   const lista = urgent ? CATEGORIAS_URGENCIA : CATEGORIAS
   const cats = pro.data ? lista.filter((c) => pro.data.trades.includes(c.id)) : lista
-  const base = urgent && f.category ? PRECIO_URGENCIA[f.category] : null
+  // Precio según la hora (noche, fin de semana, festivo): lo dice el servidor; se vuelve a mirar cada minuto
+  const tarifa = useLoad(() => (urgent ? api.tarifaUrgencia().catch(() => null) : null), [urgent], 60000)
+  const base = urgent && f.category ? tarifa.data?.precio || PRECIO_URGENCIA[f.category] : null
   const inv = useLoad(() => (urgent ? api.misInvitaciones().catch(() => null) : null), [urgent])
   const d = inv.data
   const pct = !d ? 0 : d.bonos > 0 ? BONO_PCT * 100 : d.estrella ? 5 : 0
@@ -280,11 +282,12 @@ export function NewJob({ proId, urgent, query }) {
           )}
           {urgent && price && (
             <div className="price">
-              <span>Primera hora</span>
+              <span>Primera hora{tarifa.data?.noche ? ' · tarifa noche, fin de semana y festivos' : ''}</span>
               <b>{price} € + IVA</b>
               <small>{conIva(price)} € con IVA</small>
               {conBono && <small className="bono">🎁 {d.bonos > 0 ? 'Tu bono' : 'Usuario estrella'}: −{pct} % (antes {base} €)</small>}
               <small>{TEXTO_PRECIO_URGENCIA}</small>
+              <small className="muted">{TEXTO_TARIFAS}</small>
             </div>
           )}
           {err && <p className="error">{err}</p>}
