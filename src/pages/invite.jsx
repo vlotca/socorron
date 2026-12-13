@@ -36,14 +36,17 @@ export function InviteCard() {
   const d = inv.data
   return (
     <div className="card invite">
-      <b>🎁 Invita {isPro ? 'y gana' : 'a tus conocidos'}</b>
+      <b>🎁 Invita y gana</b>
       {isPro ? (
         <p className="small">
           Por cada <b>profesional</b> que se registre con tu código y se verifique: <b>30 días de prioridad</b> en las solicitudes y <b>1 mes gratis</b> si algún día hay cuota.
           Por cada <b>cliente</b> que termine su primer trabajo: <b>7 días de prioridad</b>.
         </p>
       ) : (
-        <p className="small muted">Comparte tu enlace o enseña el QR. Se registran con tu código ya puesto.</p>
+        <p className="small">
+          Por cada amigo que se registre con tu código y use Socorrón: <b>bono del 10 %</b> en tu próxima urgencia.
+          Con <b>5 amigos</b> eres <b>usuario estrella ⭐</b>: 10 % en todas tus urgencias y aviso preferente a los mejores profesionales.
+        </p>
       )}
       <button className="btn" onClick={() => setVerQr(!verQr)} aria-expanded={verQr}>{verQr ? 'Ocultar código y QR' : '📱 Mostrar mi código y QR'}</button>
       {verQr && <div className="invite-code" aria-label="Tu código">{code}</div>}
@@ -60,6 +63,13 @@ export function InviteCard() {
         <a className="btn grow" href={`https://wa.me/?text=${encodeURIComponent(texto + ' ' + link)}`} target="_blank" rel="noreferrer">WhatsApp</a>
         <button className="btn grow" onClick={copiar}>{copiado ? '✓ Copiado' : '🔗 Copiar'}</button>
       </div>
+      {!isPro && (
+        <div className="invite-stats small">
+          <span><b>{d.invitados}</b> {d.invitados === 1 ? 'invitado' : 'invitados'}</span>
+          <span><b>{d.premiados ?? 0}</b> {d.premiados === 1 ? 'válido' : 'válidos'}</span>
+          {d.estrella ? <span className="ok">⭐ Eres usuario estrella</span> : <span><b>{d.bonos ?? 0}</b> {d.bonos === 1 ? 'bono disponible' : 'bonos disponibles'}</span>}
+        </div>
+      )}
       {isPro && (
         <div className="invite-stats small">
           <span><b>{d.invitados}</b> {d.invitados === 1 ? 'invitado' : 'invitados'}</span>

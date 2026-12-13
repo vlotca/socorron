@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
+import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, BONO_PCT, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton, UnreadCard } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
@@ -165,7 +165,10 @@ export function NewJob({ proId, urgent, query }) {
   const [guardar, setGuardar] = useState(!habitual && 'direccion' in me)
   const set = (k) => (v) => setF((f) => ({ ...f, [k]: v?.target ? v.target.value : v }))
   const cats = pro.data ? CATEGORIAS.filter((c) => pro.data.trades.includes(c.id)) : CATEGORIAS
-  const price = urgent && f.category ? PRECIO_URGENCIA[f.category] : null
+  const base = urgent && f.category ? PRECIO_URGENCIA[f.category] : null
+  const inv = useLoad(() => (urgent ? api.misInvitaciones().catch(() => null) : null), [urgent])
+  const conBono = !!(inv.data && (inv.data.estrella || inv.data.bonos > 0))
+  const price = base && conBono ? Math.round(base * (1 - BONO_PCT) * 100) / 100 : base
 
   async function submit(e) {
     e.preventDefault()
@@ -267,6 +270,7 @@ export function NewJob({ proId, urgent, query }) {
               <span>Primera hora</span>
               <b>{price} € + IVA</b>
               <small>{conIva(price)} € con IVA</small>
+              {conBono && <small className="bono">🎁 {inv.data.estrella ? 'Usuario estrella' : 'Tu bono'}: −10 % (antes {base} €)</small>}
               <small>{TEXTO_PRECIO_URGENCIA}</small>
             </div>
           )}

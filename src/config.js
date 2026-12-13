@@ -103,6 +103,8 @@ export const PRECIO_URGENCIA = {
   manitas: 150,
 }
 export const IVA = 0.21
+// Bono de urgencias por invitar (también en SQL: bono_pct, 023_bonos_urgencia.sql)
+export const BONO_PCT = 0.1
 export const conIva = (n) => (Math.round(n * (1 + IVA) * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2 })
 export const TEXTO_PRECIO_URGENCIA = 'Incluye el desplazamiento y la primera hora de trabajo en casa. Si hace falta más tiempo, se acuerda con el profesional. Los materiales pequeños de hasta 15 € (el 10 % del precio) están incluidos; si cuestan más, se pagan aparte.'
 
@@ -128,7 +130,7 @@ export const LEGAL = {
   nif: 'Y1960136K',
   domicilio: 'C/ Abad Juan Catalán 22, 28032 Madrid',
   email: 'sllotca+manitas@gmail.com',
-  fecha: '12 de diciembre de 2026',
+  fecha: '13 de diciembre de 2026',
   diasBackup: 7, // Supabase guarda copias diarias como máximo 7 días (plan Pro); en el plan gratis no hay copias accesibles
   get cobro() {
     return textoCobro()

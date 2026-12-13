@@ -104,7 +104,7 @@ export function JobDetail({ id }) {
               {dirParcial && <div className="muted">El número y el piso se ven al aceptar. Los profesionales verificados ven la dirección completa desde el principio.</div>}
             </div>
           ) : null}
-          {j.price && <div className="price sm"><span>Primera hora</span><b>{j.price} € + IVA</b><small>{conIva(j.price)} € con IVA</small><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
+          {j.price && <div className="price sm"><span>Primera hora</span><b>{j.price} € + IVA</b><small>{conIva(j.price)} € con IVA</small>{j.descuento > 0 && <small className="bono">🎁 Bono del 10 % aplicado: −{j.descuento} €{!isClient ? '. Socorrón te compensa este descuento.' : ''}</small>}<small>{TEXTO_PRECIO_URGENCIA}</small></div>}
         </div>
 
         {/* Cliente: a quién se ha enviado */}
@@ -134,7 +134,7 @@ export function JobDetail({ id }) {
             <Avatar p={other.data} />
             <div className="grow">
               <span className="small muted">{isClient ? 'Profesional' : 'Cliente'}</span>
-              <div><b>{nombreCompleto(other.data)}</b> <Verified p={other.data} /></div>
+              <div><b>{nombreCompleto(other.data)}</b> <Verified p={other.data} />{other.data.estrella && <span className="badge amber">⭐ Cliente estrella</span>}</div>
               <Stars value={other.data.rating} count={other.data.reviews_count} />
             </div>
             {chatOpen && phone.data && <a className="btn sm" href={`tel:${phone.data.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()} aria-label="Llamar">📞</a>}
@@ -203,7 +203,7 @@ export function JobDetail({ id }) {
             <div className="card confirm-box">
               <b>Antes de aceptar, revisa que puedes:</b>
               {j.disponible && <div>🕒 <b>{j.type === 'urgencia' ? 'El cliente está disponible:' : 'El cliente puede recibirte:'}</b> {j.disponible}</div>}
-              {j.type === 'urgencia' && <div>🚨 Es una urgencia: tienes que salir ya. Precio: {j.price} € + IVA la primera hora.</div>}
+              {j.type === 'urgencia' && <div>🚨 Es una urgencia: tienes que salir ya. Precio: {j.price} € + IVA la primera hora{j.descuento > 0 ? ` (el cliente tiene un bono de −${j.descuento} € que te compensa Socorrón)` : ''}.</div>}
               {URGENCIA.find((u) => u.id === j.urgency)?.horas > 0 && j.type !== 'urgencia' && (
                 <div>⏱ Te comprometes a ir en ese horario. Si no cumples, recibirás las solicitudes después que los demás profesionales.</div>
               )}

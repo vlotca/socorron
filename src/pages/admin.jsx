@@ -15,6 +15,7 @@ export function Admin() {
             ['verif', 'Verificar'],
             ['usuarios', 'Usuarios'],
             ['trabajos', 'Trabajos'],
+            ['comisiones', 'Comisiones'],
           ].map(([id, n]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{n}</button>
           ))}
@@ -23,6 +24,7 @@ export function Admin() {
         {tab === 'verif' && <Users onlyVerif />}
         {tab === 'usuarios' && <Users />}
         {tab === 'trabajos' && <AdminJobs />}
+        {tab === 'comisiones' && <Comisiones />}
       </main>
     </>
   )
@@ -121,4 +123,26 @@ function AdminJobs() {
       <div className="small ellipsis">{x.description}</div>
     </div>
   ))
+}
+
+// Urgencias terminadas por profesional y mes: comisión apuntada (15 % menos bonos) y bonos a compensar
+function Comisiones() {
+  const c = useLoad(() => api.adminComisiones(), [])
+  const eur = (n) => Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
+  return (
+    <>
+      <p className="small muted">Urgencias terminadas. Importes sin IVA. La comisión se apunta pero aún no se cobra (se activará al lanzar). Los bonos los descuenta el cliente y Socorrón se los compensa al profesional.</p>
+      {c.loading && !c.data && <Loading />}
+      {c.error && <p className="error">{c.error}</p>}
+      {c.data && c.data.length === 0 && <p className="muted center pad">Todavía no hay urgencias terminadas.</p>}
+      {(c.data || []).map((x) => (
+        <div key={x.mes + x.pro_id} className="card">
+          <div className="row"><b>{x.pro || '(sin nombre)'}</b><span className="small muted">{x.mes}</span></div>
+          <div className="small">{x.urgencias} {x.urgencias === 1 ? 'urgencia' : 'urgencias'} · cobrado a clientes {eur(x.cobrado)}</div>
+          <div className="small">Bonos a compensar al profesional: <b>{eur(x.descuentos)}</b></div>
+          <div className="small">Comisión Socorrón: <b>{eur(x.comision)}</b></div>
+        </div>
+      ))}
+    </>
+  )
 }

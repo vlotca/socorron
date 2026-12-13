@@ -312,6 +312,7 @@ export function makeSupabaseApi(url, key) {
     // ─── Administración ───
     adminUsers: async (q = '') => ok(await sb.rpc('admin_users', { q })),
     adminJobs: async () => ok(await sb.rpc('admin_jobs')),
+    adminComisiones: async () => ok(await sb.rpc('admin_comisiones')),
     adminReports: async () => ok(await sb.rpc('admin_reports')),
     adminSetBlocked: async (uid, value) => ok(await sb.rpc('admin_set_blocked', { uid, value })),
     adminSetVerif: async (uid, value) => ok(await sb.rpc('admin_set_verif', { uid, value })),

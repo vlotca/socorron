@@ -225,3 +225,4 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .invite-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .invite-qr img { width: 180px; height: 180px; border-radius: 8px; border: 1px solid var(--line); }
 .invite-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.price small.bono, .bono { color: var(--green); font-weight: 600; }
