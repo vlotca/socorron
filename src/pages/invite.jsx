@@ -46,7 +46,7 @@ export function InviteCard() {
           <a className="btn sm" href={qr} download={`socorron-${code}.png`}>⬇️ Descargar QR para imprimir</a>
         </div>
       )}
-      <Redes link={link} text={texto} title={APP_NAME} />
+      <Redes link={link} text={texto} title={APP_NAME} que="invitacion" />
       {!isPro && (
         <div className="invite-stats small">
           <span><b>{d.invitados}</b> {d.invitados === 1 ? 'invitado' : 'invitados'}</span>
@@ -87,7 +87,7 @@ export function RefField({ value, onChange }) {
 
 // Compartir el perfil público en redes. Instagram, YouTube y TikTok no permiten publicar desde un enlace:
 // se copia el enlace para pegarlo en la bio, historia o descripción.
-export function Redes({ link, text, title }) {
+export function Redes({ link, text, title, que = 'perfil' }) {
   const [copiado, setCopiado] = useState('')
   const t = encodeURIComponent(text)
   const u = encodeURIComponent(link)
@@ -98,6 +98,7 @@ export function Redes({ link, text, title }) {
     { n: 'Email', c: 'em', href: `mailto:?subject=${encodeURIComponent(title)}&body=${t}%20${u}` },
   ]
   const copiar = async (para) => {
+    api.apuntarCompartido?.(para, que)
     try {
       await navigator.clipboard.writeText(link)
     } catch {
@@ -110,7 +111,7 @@ export function Redes({ link, text, title }) {
     <div>
       <div className="share-grid">
         {redes.map((r) => (
-          <a key={r.n} className={'share-btn ' + r.c} href={r.href} target="_blank" rel="noreferrer">{r.n}</a>
+          <a key={r.n} className={'share-btn ' + r.c} href={r.href} target="_blank" rel="noreferrer" onClick={() => api.apuntarCompartido?.(r.n, que)}>{r.n}</a>
         ))}
         {['Instagram', 'YouTube', 'TikTok'].map((n) => (
           <button key={n} type="button" className={'share-btn ' + n.toLowerCase()} onClick={() => copiar(n)}>{n}</button>

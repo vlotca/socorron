@@ -330,6 +330,9 @@ export function makeSupabaseApi(url, key) {
     adminUsers: async (q = '') => ok(await sb.rpc('admin_users', { q })),
     adminJobs: async () => ok(await sb.rpc('admin_jobs')),
     adminComisiones: async () => ok(await sb.rpc('admin_comisiones')),
+    adminCompartidos: async () => ok(await sb.rpc('admin_compartidos')),
+    // Apunta en qué red ha compartido (para Admin). Si falla, no molesta al usuario.
+    apuntarCompartido: (red, que) => sb.from('compartidos').insert({ red, que }).then(() => {}, () => {}),
     adminReports: async () => ok(await sb.rpc('admin_reports')),
     adminSetBlocked: async (uid, value) => ok(await sb.rpc('admin_set_blocked', { uid, value })),
     adminSetVerif: async (uid, value) => ok(await sb.rpc('admin_set_verif', { uid, value })),

@@ -16,6 +16,7 @@ export function Admin() {
             ['usuarios', 'Usuarios'],
             ['trabajos', 'Trabajos'],
             ['comisiones', 'Comisiones'],
+            ['compartidos', 'Compartidos'],
           ].map(([id, n]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{n}</button>
           ))}
@@ -25,6 +26,7 @@ export function Admin() {
         {tab === 'usuarios' && <Users />}
         {tab === 'trabajos' && <AdminJobs />}
         {tab === 'comisiones' && <Comisiones />}
+        {tab === 'compartidos' && <Compartidos />}
       </main>
     </>
   )
@@ -141,6 +143,28 @@ function Comisiones() {
           <div className="small">{x.urgencias} {x.urgencias === 1 ? 'urgencia' : 'urgencias'} · cobrado a clientes {eur(x.cobrado)}</div>
           <div className="small">Bonos a compensar al profesional: <b>{eur(x.descuentos)}</b></div>
           <div className="small">Comisión Socorrón: <b>{eur(x.comision)}</b></div>
+        </div>
+      ))}
+    </>
+  )
+}
+
+// Dónde comparte cada usuario su perfil o su invitación (clics en los botones de cada red)
+function Compartidos() {
+  const c = useLoad(() => api.adminCompartidos(), [])
+  return (
+    <>
+      <p className="small muted">Veces que cada usuario ha pulsado un botón de compartir. «Perfil» = su perfil público; «Invitación» = su código.</p>
+      {c.loading && !c.data && <Loading />}
+      {c.error && <p className="error">{c.error}</p>}
+      {c.data && c.data.length === 0 && <p className="muted center pad">Nadie ha compartido todavía.</p>}
+      {(c.data || []).map((x) => (
+        <div key={x.user_id} className="card">
+          <div className="row"><b className="grow">{x.name || '(sin nombre)'}</b><span className="badge grey">{x.role === 'pro' ? 'Profesional' : 'Cliente'}</span></div>
+          <div className="tags">
+            {Object.entries(x.redes || {}).sort((a, b) => b[1] - a[1]).map(([red, n]) => <span key={red} className="tag">{red === 'enlace' ? 'Enlace copiado' : red} · {n}</span>)}
+          </div>
+          <div className="small muted">Perfil {x.perfil} · Invitación {x.invitacion} · último {fecha(x.ultimo)}</div>
         </div>
       ))}
     </>
