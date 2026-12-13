@@ -112,7 +112,7 @@ export const IVA = 0.21
 // Bono de urgencias por invitar (también en SQL: bono_pct, 023_bonos_urgencia.sql)
 export const BONO_PCT = 0.1
 export const conIva = (n) => (Math.round(n * (1 + IVA) * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2 })
-export const TEXTO_PRECIO_URGENCIA = 'Incluye el desplazamiento y la primera hora de trabajo en casa. Si hace falta más tiempo, se acuerda con el profesional. Los materiales pequeños de hasta el 10 % del precio (15 € de día, 20 € de noche y festivos) están incluidos; si cuestan más, se pagan aparte.'
+export const TEXTO_PRECIO_URGENCIA = 'Incluye el desplazamiento y la primera hora de trabajo en casa. Si hace falta más tiempo, se acuerda con el profesional. Los materiales pequeños de hasta 15 € están incluidos (cualquier día y hora); si cuestan más, se pagan aparte.'
 
 // Modelo de cobro al profesional. Opciones previstas: 'gratis' | 'por_trabajo' | 'cuota'
 export const COBRO = {
