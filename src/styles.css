@@ -232,3 +232,5 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .faq summary::after { content: '+'; color: var(--or); font-weight: 800; }
 .faq details[open] summary::after { content: '−'; }
 .faq details p { margin: 0; padding: 0 16px 14px; line-height: 1.5; color: var(--ink); }
+.ok-text { color: #1d6b36; background: #e8f6ec; border-radius: 8px; padding: 8px 10px; margin: 8px 0 0; }
+.card.ok { border: 2px solid #2e9d55; background: #f1fbf4; }

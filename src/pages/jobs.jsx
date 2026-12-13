@@ -43,6 +43,8 @@ const minutosRestantes = (j) => Math.ceil((new Date(j.created_at).getTime() + MI
 const caducada = (o) => o.status === 'pendiente' && Date.now() - new Date(o.created_at) > HORAS_OFERTA * 3600e3
 const OFERTA = { pendiente: 'Esperando respuesta', aceptada: '✅ Aceptada', rechazada: 'Rechazada', expirada: 'Sin respuesta' }
 
+const hora = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+
 export function JobDetail({ id }) {
   const { me } = useSession()
   const job = useLoad(() => api.getJob(id), [id], 8000)
@@ -60,8 +62,25 @@ export function JobDetail({ id }) {
   const myOffer = useLoad(() => (j && !isClient && j.type === 'directa' && j.status === 'pendiente' ? api.myOfferFor(j.id) : null), [j?.id, j?.status, isClient])
   const [err, setErr] = useState(() => sessionStorage.getItem('job_msg_' + id) || '')
   const [confirmar, setConfirmar] = useState('')
+  const [llegando, setLlegando] = useState(false)
+  const actividad = useLoad(() => (confirmar && !isClient ? api.myActivity().catch(() => null) : null), [confirmar, isClient])
 
   if (!j) return <><Header title="Trabajo" back />{job.loading ? <Loading /> : <p className="pad">No encontrado o ya no disponible.</p>}</>
+
+  // «He llegado»: se manda la ubicación para comprobar que está en la dirección
+  const marcarLlegada = async () => {
+    setLlegando(true)
+    try {
+      const pos = await new Promise((ok) => {
+        if (!navigator.geolocation) return ok(null)
+        navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 })
+      })
+      if (!pos && !confirm('No hemos podido ver tu ubicación (actívala en el móvil para que el cliente vea que estás allí). ¿Marcar igualmente que has llegado?')) return
+      await api.marcarLlegada(j.id, pos?.coords.latitude, pos?.coords.longitude)
+    } finally {
+      setLlegando(false)
+    }
+  }
 
   const act = async (fn) => {
     setErr('')
@@ -147,8 +166,19 @@ export function JobDetail({ id }) {
         )}
         {!isClient && j.status === 'aceptado' && (
           <div className="card">
-            {phone.data && <a className="btn primary" style={{ width: '100%' }} href={`tel:${phone.data.replace(/\s/g, '')}`}>📞 Llamar al cliente antes de ir</a>}
-            {!j.ausencia && (
+            {phone.data && !j.llegada_at && <a className="btn primary" style={{ width: '100%' }} href={`tel:${phone.data.replace(/\s/g, '')}`}>📞 Llamar al cliente antes de ir</a>}
+            {!j.llegada_at && !j.ausencia && (
+              <button className="btn primary" style={{ width: '100%', marginTop: 8 }} disabled={llegando} onClick={() => act(marcarLlegada)}>
+                {llegando ? 'Comprobando tu ubicación…' : '📍 He llegado'}
+              </button>
+            )}
+            {j.llegada_at && (
+              <p className="small center ok-text">
+                ✓ Has marcado que llegaste a las {hora(j.llegada_at)}.{' '}
+                {j.en_casa_at ? `El cliente confirmó que estás en su casa (${hora(j.en_casa_at)}).` : 'Esperando a que el cliente lo confirme.'}
+              </p>
+            )}
+            {!j.ausencia && !j.en_casa_at && (
               <button className="btn" style={{ width: '100%', marginTop: 8 }}
                 onClick={() => confirm('¿Llamaste al cliente antes de ir? Márcalo solo si fuiste a la dirección y no había nadie. El cliente recibirá un aviso y podrá negarlo.') && act(() => api.reportarAusencia(j.id))}>
                 🚪 Fui y el cliente no estaba
@@ -158,6 +188,13 @@ export function JobDetail({ id }) {
             {j.ausencia === 'disputada' && <p className="small muted center">El cliente dice que sí estaba. Lo revisará el administrador.</p>}
           </div>
         )}
+        {isClient && j.status === 'aceptado' && j.llegada_at && !j.en_casa_at && (
+          <div className="card ok">
+            <b>🚪 {other.data?.name?.split(' ')[0] || 'El profesional'} ha llegado ({hora(j.llegada_at)}).</b> Cuando esté contigo, confírmalo.
+            <button className="btn primary" style={{ width: '100%', marginTop: 8 }} onClick={() => act(() => api.confirmarEnCasa(j.id))}>✓ El profesional está en mi casa</button>
+          </div>
+        )}
+        {isClient && j.en_casa_at && <p className="small center ok-text">✓ Confirmaste que el profesional está en tu casa ({hora(j.en_casa_at)}).</p>}
         {isClient && j.ausencia === 'reportada' && (
           <div className="card warn">
             <b>El profesional indica que fue y no estabas.</b> Si es así, llámale o escríbele para quedar otro día. Si no estabas varias veces, durante un tiempo no podrás pedir urgencias.
@@ -208,6 +245,9 @@ export function JobDetail({ id }) {
                 <div>⏱ Te comprometes a ir en ese horario. Si no cumples, recibirás las solicitudes después que los demás profesionales.</div>
               )}
               {address.data && <div>🏠 {address.data}{dirParcial ? ' (número y piso al aceptar)' : ''}</div>}
+              {actividad.data?.sin_responder > 0 && (
+                <div className="warn-text">⚠️ Recuerda: has dejado sin responder {actividad.data.sin_responder} {actividad.data.sin_responder === 1 ? 'solicitud' : 'solicitudes'} este mes. Si aceptas, cumple; y responde siempre, aunque sea para rechazar.</div>
+              )}
               <button className="btn primary" onClick={() => { const t = confirmar; setConfirmar(''); t === 'urgencia' ? takeUrgencia() : takeOffer() }}>
                 ✓ Sí, puedo en ese horario. Acepto
               </button>

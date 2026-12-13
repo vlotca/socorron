@@ -4,6 +4,19 @@ import { catNombre, zonasDe } from '../config'
 import { Header, useLoad, useSession, go, PushCard, UnreadCard } from '../ui'
 import { JobRow } from './jobs'
 
+// El aviso de «sin responder» se ve 72 h desde la primera vez que aparece; vuelve si el número sube
+function avisoSinResponder(uid, n) {
+  if (!n) return false
+  const key = 'sinresp_' + uid
+  let s = null
+  try { s = JSON.parse(localStorage.getItem(key)) } catch { /* nada */ }
+  if (!s || n > s.n) {
+    s = { n, desde: Date.now() }
+    localStorage.setItem(key, JSON.stringify(s))
+  } else if (n < s.n) localStorage.setItem(key, JSON.stringify({ ...s, n }))
+  return Date.now() - s.desde < 72 * 3600e3
+}
+
 export function ProHome() {
   const { me, refresh } = useSession()
   const urg = useLoad(() => (me.available ? api.listOpenUrgencias() : []), [me.available], 10000)
@@ -44,7 +57,7 @@ export function ProHome() {
             Por eso ahora recibes las solicitudes después que los demás profesionales. Acepta solo los trabajos que puedas atender en el horario del cliente.
           </div>
         )}
-        {activity.data?.sin_responder > 0 && (
+        {avisoSinResponder(me.id, activity.data?.sin_responder) && (
           <div className="card warn">
             <b>Has dejado sin responder {activity.data.sin_responder} {activity.data.sin_responder === 1 ? 'solicitud' : 'solicitudes'} este mes.</b>{' '}
             Si no respondes (aunque sea para rechazar), recibirás menos solicitudes{activity.data.sin_responder >= 3 ? ' y no te llegarán urgencias' : ''}. Activa los avisos para no perderte ninguna.

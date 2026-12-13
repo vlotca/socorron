@@ -158,12 +158,20 @@ export function makeSupabaseApi(url, key) {
     },
 
     // ─── Trabajos y ofertas ───
-    async createJob({ address, aprox, ...job }, target) {
+    async marcarLlegada(job, lat, lon) {
+      return ok(await sb.rpc('marcar_llegada', { job, lat: lat ?? null, lon: lon ?? null }))
+    },
+    async confirmarEnCasa(job) {
+      ok(await sb.rpc('confirmar_en_casa', { job }))
+    },
+    async createJob({ address, aprox, lat, lon, ...job }, target) {
       const client_id = await uidNow()
       const status = job.type === 'urgencia' ? 'abierta' : 'pendiente'
       const j = ok(await sb.from('jobs').insert({ ...job, pro_id: null, client_id, status }).select().single())
-      const r = await sb.from('job_address').insert({ job_id: j.id, address, ...(aprox ? { aprox } : {}) })
-      // Por si aún no se ha ejecutado 020_direccion_verificados.sql
+      const coords = lat != null && lon != null ? { lat, lon } : {}
+      let r = await sb.from('job_address').insert({ job_id: j.id, address, ...(aprox ? { aprox } : {}), ...coords })
+      // Por si aún no se han ejecutado 020 (aprox) o 026 (lat/lon)
+      if (r.error && /lat|lon/.test(r.error.message)) r = await sb.from('job_address').insert({ job_id: j.id, address, ...(aprox ? { aprox } : {}) })
       ok(r.error && /aprox/.test(r.error.message) ? await sb.from('job_address').insert({ job_id: j.id, address }) : r)
       if (j.type === 'directa') {
         try {

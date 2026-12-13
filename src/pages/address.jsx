@@ -9,7 +9,7 @@ export const textoDireccion = (d) =>
 export const textoAprox = (d) =>
   !d ? '' : d.manual ? [d.town, nombreZona(d.zone)].filter(Boolean).join(', ') : `${d.calle}, ${[d.cp, d.town].filter(Boolean).join(' ')}`
 // Datos de una dirección guardada → lo que necesita la solicitud
-export const direccionDe = (d) => (d && (d.manual ? d.address && d.zone : d.calle && d.numero && d.zone) ? { address: textoDireccion(d), aprox: textoAprox(d), zone: d.zone, town: d.town || '', data: d } : null)
+export const direccionDe = (d) => (d && (d.manual ? d.address && d.zone : d.calle && d.numero && d.zone) ? { address: textoDireccion(d), aprox: textoAprox(d), zone: d.zone, town: d.town || '', lat: d.lat ?? null, lon: d.lon ?? null, data: d } : null)
 
 // Dirección con autocompletado: se escribe, se elige la calle de la lista y se añade número y piso.
 // initial: dirección guardada (perfil). onChange({ address, zone, town, data }) cuando está completa, o null.

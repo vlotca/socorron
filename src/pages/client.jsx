@@ -202,6 +202,8 @@ export function NewJob({ proId, urgent, query }) {
           price,
           address,
           aprox,
+          lat: dir.data?.lat ?? null,
+          lon: dir.data?.lon ?? null,
           disponible: f.disponible.trim(),
         },
         proId,

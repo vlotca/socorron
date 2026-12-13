@@ -23,7 +23,7 @@ export async function sugerencias(q, signal) {
     const key = [calle, numero, p.postcode, town].join('|')
     if (vistos.has(key)) continue
     vistos.add(key)
-    out.push({ calle, numero, cp: p.postcode || '', town, zone: zonaPorCP(p.postcode) || zonaPorNombre(p.county, p.state, town), barrio: p.district || '' })
+    out.push({ calle, numero, cp: p.postcode || '', town, zone: zonaPorCP(p.postcode) || zonaPorNombre(p.county, p.state, town), barrio: p.district || '', ...(f.geometry?.coordinates ? { lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] } : {}) })
   }
   return out.slice(0, 5)
 }
