@@ -44,8 +44,8 @@ export function InviteCard() {
         </p>
       ) : (
         <p className="small">
-          Por cada amigo que se registre con tu código y use Socorrón: <b>bono del 10 %</b> en tu próxima urgencia.
-          Con <b>5 amigos</b> eres <b>usuario estrella ⭐</b>: 10 % en tu siguiente urgencia, 5 % en todas las demás y aviso preferente a los mejores profesionales.
+          Por cada amigo que se registre con tu código y termine una urgencia o reciba profesionales para una solicitud: <b>bono del 10 %</b> en tu próxima urgencia.
+          Con <b>5 amigos</b> eres <b>usuario estrella ⭐</b>: 5 % en todas tus urgencias y aviso preferente a los mejores profesionales.
         </p>
       )}
       <button className="btn" onClick={() => setVerQr(!verQr)} aria-expanded={verQr}>{verQr ? 'Ocultar código y QR' : '📱 Mostrar mi código y QR'}</button>
