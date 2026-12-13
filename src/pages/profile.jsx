@@ -70,9 +70,9 @@ export function MyProfile() {
             <Stars value={me.rating} count={me.reviews_count} />
           </div>
         </div>
-        {/* El administrador no comparte: ve dónde comparten los demás en Admin › Compartidos */}
-        {isPro && <button className="btn sm" onClick={() => go(`/pro/${me.id}`)}>{me.is_admin ? 'Ver mi perfil público' : 'Ver y compartir mi perfil público'}</button>}
-        {!me.is_admin && <InviteCard />}
+        {/* Una cuenta de administrador que es cliente no comparte: ve dónde comparten los demás en Admin › Compartidos */}
+        {isPro && <button className="btn sm" onClick={() => go(`/pro/${me.id}`)}>Ver y compartir mi perfil público</button>}
+        {!(me.is_admin && !isPro) && <InviteCard />}
 
         <form className="form" onSubmit={save}>
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>

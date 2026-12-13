@@ -138,7 +138,7 @@ export function ProProfile({ id }) {
           {x.bio && <p>{x.bio}</p>}
         </div>
         {me?.role === 'cliente' && !mine && <FavButton proId={x.id} block />}
-        {mine && !me.is_admin && <ShareBox link={link} text={shareText} title={nombreCompleto(x)} />}
+        {mine && <ShareBox link={link} text={shareText} title={nombreCompleto(x)} />}
         {x.photos?.length > 0 && (<><h2>Trabajos realizados</h2><Gallery photos={x.photos} /></>)}
         <h2>Valoraciones</h2>
         {reviews.data?.length === 0 && <p className="muted">Aún sin valoraciones.</p>}
