@@ -135,7 +135,7 @@ export const LEGAL = {
   titular: 'Veaceslav Lotca',
   nif: 'Y1960136K',
   domicilio: 'C/ Abad Juan Catalán 22, 28032 Madrid',
-  email: 'sllotca+manitas@gmail.com',
+  email: 'sllotca+socorron@gmail.com',
   fecha: '13 de diciembre de 2026',
   diasBackup: 7, // Supabase guarda copias diarias como máximo 7 días (plan Pro); en el plan gratis no hay copias accesibles
   get cobro() {

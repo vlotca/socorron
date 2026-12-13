@@ -314,7 +314,7 @@ grant update (name, phone, zone, zones, town, trades, bio, photos, avatar, avail
 -- ─── Administradores ───
 create table if not exists public.admins (email text primary key);
 alter table public.admins enable row level security;
-insert into public.admins values ('sllotca@gmail.com'), ('sllotca+manitas@gmail.com') on conflict do nothing;
+insert into public.admins values ('sllotca@gmail.com'), ('sllotca+socorron@gmail.com') on conflict do nothing;
 
 create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as
 $$ select exists (select 1 from admins where email = auth.jwt()->>'email') $$;

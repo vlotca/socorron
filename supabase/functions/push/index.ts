@@ -8,7 +8,7 @@ const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY')!
 const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY')!
 const PUSH_SECRET = Deno.env.get('PUSH_SECRET')!
 
-webpush.setVapidDetails('mailto:sllotca+manitas@gmail.com', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)
+webpush.setVapidDetails('mailto:sllotca+socorron@gmail.com', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
 Deno.serve(async (req) => {
