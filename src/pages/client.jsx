@@ -3,7 +3,9 @@ import { api } from '../api'
 import { CATEGORIAS, CATEGORIAS_URGENCIA, URGENCIA, PRECIO_URGENCIA, BONO_PCT, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton, UnreadCard } from '../ui'
 import { ZoneSelect } from './auth'
+import { CatIcon, Siren } from '../icons'
 import { JobRow } from './jobs'
+import { Redes } from './invite'
 import { AddressPicker, direccionDe, textoDireccion } from './address'
 
 export function ClientHome() {
@@ -14,39 +16,45 @@ export function ClientHome() {
   return (
     <>
       <Header title={`Hola, ${me.name.split(' ')[0]}`} />
-      <main>
+      <main className="home">
         <UnreadCard />
-        <PushCard text="Activa los avisos para enterarte cuando un profesional acepte o te escriba." />
+        {activos.length > 0 && (
+          <section>
+            <div className="sec-head"><h2>En curso</h2>{activos.length > 2 && <a href="#/trabajos">Ver todos ({activos.length})</a>}</div>
+            {activos.slice(0, 2).map((j) => <JobRow key={j.id} j={j} />)}
+          </section>
+        )}
         <button className="urgent-cta" onClick={() => go('/urgencia')}>
-          <span className="big">🚨 URGENCIA</span>
-          <span>Fuga, apagón, cerradura… Aviso a los profesionales cercanos disponibles ahora</span>
+          <span className="big"><Siren size={24} strokeWidth={2.2} aria-hidden="true" /> URGENCIA</span>
+          <span>Fuga, apagón, cerradura… Avisamos ya a los profesionales cercanos</span>
         </button>
 
         <h2>¿Qué necesitas?</h2>
         <div className="cats">
           {CATEGORIAS.map((c) => (
             <button key={c.id} className="cat" onClick={() => go(`/pros?cat=${c.id}`)}>
-              <span className="ico">{c.icono}</span>
+              <span className="ico"><CatIcon id={c.id} /></span>
               {c.nombre}
             </button>
           ))}
         </div>
 
-        {activos.length > 0 && (
-          <>
-            <h2>Tus trabajos en curso</h2>
-            {activos.map((j) => <JobRow key={j.id} j={j} />)}
-          </>
+        {favs.data?.length > 0 && (
+          <section>
+            <h2>Mis profesionales</h2>
+            <div className="fav-strip">
+              {favs.data.map((p) => (
+                <button key={p.id} className="fav-chip" onClick={() => go(`/pro/${p.id}`)}>
+                  <Avatar p={p} />
+                  <span className="fav-name">{p.name.split(' ')[0]}</span>
+                  <span className="fav-cat">{p.trades?.slice(0, 3).map((t) => <CatIcon key={t} id={t} size={14} />)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
 
-        {favs.data?.length > 0 && (
-          <>
-            <h2>⭐ Mis profesionales</h2>
-            {favs.data.map((p) => (
-              <ProCard key={p.id} p={p} action={<button className="btn sm primary" onClick={(e) => { e.stopPropagation(); go(`/nuevo/${p.id}`) }}>Pedir</button>} />
-            ))}
-          </>
-        )}
+        <PushCard text="Activa los avisos para enterarte cuando un profesional acepte o te escriba." />
       </main>
     </>
   )
@@ -89,7 +97,7 @@ export function ProCard({ p, action }) {
       <div className="grow">
         <b>{nombreCompleto(p)}</b> <Verified p={p} />
         <div><Stars value={p.rating} count={p.reviews_count} /></div>
-        <div className="small muted">📍 {zonasDe(p).join(", ")} · {p.trades.map(catIcono).join(' ')}</div>
+        <div className="small muted pro-meta">📍 {zonasDe(p).join(", ")} · {p.trades.map((t) => <CatIcon key={t} id={t} size={14} />)}</div>
       </div>
       {p.available && <span className="dot" title="Disponible" />}
       {action}
@@ -125,7 +133,7 @@ export function ProProfile({ id }) {
               <div className="small muted">📍 {zonasDe(x).map(nombreZona).join(', ')}{x.available ? ' · 🟢 Disponible' : ''}</div>
             </div>
           </div>
-          <div className="tags">{x.trades.map((t) => <span key={t} className="tag">{catIcono(t)} {catNombre(t)}</span>)}</div>
+          <div className="tags">{x.trades.map((t) => <span key={t} className="tag"><CatIcon id={t} size={14} /> {catNombre(t)}</span>)}</div>
           <p className="small muted">Trabaja en: {zonasDe(x).join(', ')}</p>
           {x.bio && <p>{x.bio}</p>}
         </div>
@@ -233,7 +241,7 @@ export function NewJob({ proId, urgent, query }) {
             <div className="cats sm">
               {cats.map((c) => (
                 <button type="button" key={c.id} className={'cat ' + (f.category === c.id ? 'on' : '')} onClick={() => set('category')(c.id)}>
-                  <span className="ico">{c.icono}</span>{c.nombre}
+                  <span className="ico"><CatIcon id={c.id} /></span>{c.nombre}
                 </button>
               ))}
             </div>
@@ -289,50 +297,12 @@ export function NewJob({ proId, urgent, query }) {
   )
 }
 
-// Compartir el perfil público en redes. Instagram, YouTube y TikTok no permiten publicar desde un enlace:
-// se copia el enlace para pegarlo en la bio, historia o descripción.
+// Compartir el perfil público: solo los botones de cada red (sin el panel general del móvil)
 export function ShareBox({ link, text, title }) {
-  const [copiado, setCopiado] = useState('')
-  const t = encodeURIComponent(text)
-  const u = encodeURIComponent(link)
-  const redes = [
-    { n: 'WhatsApp', c: 'wa', href: `https://wa.me/?text=${t}%20${u}` },
-    { n: 'Facebook', c: 'fb', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-    { n: 'X', c: 'x', href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
-    { n: 'Email', c: 'em', href: `mailto:?subject=${encodeURIComponent(title + ' en Socorrón')}&body=${t}%20${u}` },
-  ]
-  const copiar = async (para) => {
-    try {
-      await navigator.clipboard.writeText(link)
-    } catch {
-      prompt('Copia tu enlace:', link)
-    }
-    setCopiado(para)
-    setTimeout(() => setCopiado(''), 6000)
-  }
   return (
     <div className="card share">
       <b>Compartir mi perfil</b>
-      {navigator.share && (
-        <button className="btn primary" onClick={() => navigator.share({ title, text, url: link }).catch(() => {})}>📤 Compartir… (todas las apps)</button>
-      )}
-      <div className="share-grid">
-        {redes.map((r) => (
-          <a key={r.n} className={'share-btn ' + r.c} href={r.href} target="_blank" rel="noreferrer">{r.n}</a>
-        ))}
-        {['Instagram', 'YouTube', 'TikTok'].map((n) => (
-          <button key={n} type="button" className={'share-btn ' + n.toLowerCase()} onClick={() => copiar(n)}>{n}</button>
-        ))}
-        <button type="button" className="share-btn copy" onClick={() => copiar('enlace')}>🔗 Copiar enlace</button>
-      </div>
-      {copiado && (
-        <p className="ok small">
-          ✓ Enlace copiado.{' '}
-          {copiado === 'Instagram' && 'Pégalo en tu biografía de Instagram o en una historia con el sticker de enlace.'}
-          {copiado === 'YouTube' && 'Pégalo en la descripción de tus vídeos o en los enlaces de tu canal.'}
-          {copiado === 'TikTok' && 'Pégalo en tu biografía de TikTok o en la descripción de un vídeo.'}
-        </p>
-      )}
+      <Redes link={link} text={text} title={title} />
     </div>
   )
 }

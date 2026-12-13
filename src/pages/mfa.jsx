@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { APP_NAME } from '../config'
+import { pregunta } from '../ui'
 
 // Pantalla al entrar: pedir el código de la app de verificación
 export function MfaChallenge({ onDone }) {
@@ -67,7 +68,7 @@ export function MfaSettings() {
     }
   }
   async function disable() {
-    if (!window.confirm('¿Desactivar la verificación en 2 pasos?')) return
+    if (!(await pregunta('¿Desactivar la verificación en 2 pasos?', { si: 'Desactivar', peligro: true }))) return
     try {
       await api.mfaDisable(st.factorId)
       load()

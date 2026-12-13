@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
 import { api } from './api'
-import { SessionCtx, useRoute, Loading, go, useLoad } from './ui'
+import { SessionCtx, useRoute, Loading, go, useLoad, Avisos } from './ui'
 import { Login, NewPassword } from './pages/auth'
 import { MfaChallenge } from './pages/mfa'
 import { ClientHome, ProList, ProProfile, NewJob } from './pages/client'
@@ -8,6 +8,7 @@ import { ProHome } from './pages/pro'
 import { Jobs, JobDetail } from './pages/jobs'
 import { MyProfile, DeleteAccount } from './pages/profile'
 import { refreshPush } from './lib/push'
+import { House, ClipboardList, CircleHelp, User, ShieldCheck } from './icons'
 
 // Pantallas poco usadas: se descargan solo al abrirlas
 const Legal = lazy(() => import('./pages/legal').then((m) => ({ default: m.Legal })))
@@ -83,6 +84,7 @@ export default function App() {
     <SessionCtx.Provider value={{ me, refresh }}>
       <div className="page" key={path}><Suspense fallback={<Loading />}>{page}</Suspense></div>
       <TabBar tab={tab} admin={me.is_admin} />
+      <Avisos />
     </SessionCtx.Provider>
   )
 }
@@ -92,11 +94,11 @@ function TabBar({ tab, admin }) {
   const unread = (u.data || []).reduce((a, x) => a + x.n, 0)
   return (
     <nav className="tabbar">
-      <a href="#/" className={tab === 'h' ? 'on' : ''}><span>🏠</span>Inicio</a>
-      <a href="#/trabajos" className={tab === 't' ? 'on' : ''}><span>📋{unread > 0 && <i className="tab-badge">{unread}</i>}</span>Trabajos</a>
-      <a href="#/ayuda" className={tab === 'f' ? 'on' : ''}><span>❓</span>Ayuda</a>
-      <a href="#/perfil" className={tab === 'p' ? 'on' : ''}><span>👤</span>Perfil</a>
-      {admin && <a href="#/admin" className={tab === 'a' ? 'on' : ''}><span>🛠️</span>Admin</a>}
+      <a href="#/" className={tab === 'h' ? 'on' : ''}><span><House size={22} aria-hidden="true" /></span>Inicio</a>
+      <a href="#/trabajos" className={tab === 't' ? 'on' : ''}><span><ClipboardList size={22} aria-hidden="true" />{unread > 0 && <i className="tab-badge">{unread}</i>}</span>Trabajos</a>
+      <a href="#/ayuda" className={tab === 'f' ? 'on' : ''}><span><CircleHelp size={22} aria-hidden="true" /></span>Ayuda</a>
+      <a href="#/perfil" className={tab === 'p' ? 'on' : ''}><span><User size={22} aria-hidden="true" /></span>Perfil</a>
+      {admin && <a href="#/admin" className={tab === 'a' ? 'on' : ''}><span><ShieldCheck size={22} aria-hidden="true" /></span>Admin</a>}
     </nav>
   )
 }

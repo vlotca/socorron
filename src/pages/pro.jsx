@@ -4,6 +4,28 @@ import { catNombre, zonasDe } from '../config'
 import { Header, useLoad, useSession, go, PushCard, UnreadCard } from '../ui'
 import { JobRow } from './jobs'
 
+// Barra de perfil completo: cuanto más completo, más confianza y más trabajos
+function PerfilCompleto({ me }) {
+  const pasos = [
+    ['Foto de perfil', !!me.avatar],
+    ['Teléfono', !!me.phone],
+    ['Descripción (quién eres y qué haces)', (me.bio || '').trim().length >= 30],
+    ['Fotos de tus trabajos', (me.photos || []).length >= 2],
+    ['Verificar tu alta de autónomo', me.verif_status === 'verificado'],
+  ]
+  const hechos = pasos.filter((p) => p[1]).length + 1 // oficios y provincias ya están
+  const pct = Math.round((hechos / (pasos.length + 1)) * 100)
+  const falta = pasos.find((p) => !p[1])
+  if (!falta) return null
+  return (
+    <button className="card perfil-pct" onClick={() => go('/perfil')}>
+      <div className="row"><b className="grow">Tu perfil está al {pct} %</b><span className="small">Completar ›</span></div>
+      <div className="barra"><i style={{ width: pct + '%' }} /></div>
+      <div className="small muted">Siguiente: {falta[0]}. Los perfiles completos reciben más trabajos.</div>
+    </button>
+  )
+}
+
 // El aviso de «sin responder» se ve 72 h desde la primera vez que aparece; vuelve si el número sube
 function avisoSinResponder(uid, n) {
   if (!n) return false
@@ -57,6 +79,7 @@ export function ProHome() {
             Por eso ahora recibes las solicitudes después que los demás profesionales. Acepta solo los trabajos que puedas atender en el horario del cliente.
           </div>
         )}
+        {!incompleto && <PerfilCompleto me={me} />}
         {avisoSinResponder(me.id, activity.data?.sin_responder) && (
           <div className="card warn">
             <b>Has dejado sin responder {activity.data.sin_responder} {activity.data.sin_responder === 1 ? 'solicitud' : 'solicitudes'} este mes.</b>{' '}

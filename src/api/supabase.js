@@ -278,6 +278,15 @@ export function makeSupabaseApi(url, key) {
     async markRead(jobId) {
       await sb.rpc('marcar_leido', { job: jobId })
     },
+    // Tiempo real: llama a cb cuando cambia algo de este trabajo (mensaje nuevo o estado). Devuelve la función para cortar.
+    escucharTrabajo(jobId, cb) {
+      const ch = sb
+        .channel('trabajo-' + jobId + '-' + Math.random().toString(36).slice(2, 8))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `job_id=eq.${jobId}` }, (p) => cb('mensaje', p.new))
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'jobs', filter: `id=eq.${jobId}` }, (p) => cb('trabajo', p.new))
+        .subscribe()
+      return () => sb.removeChannel(ch)
+    },
     async listMessages(jobId) {
       return ok(await sb.from('messages').select('*').eq('job_id', jobId).order('created_at'))
     },

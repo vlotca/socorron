@@ -11,7 +11,6 @@ export function InviteCard() {
   const { me } = useSession()
   const inv = useLoad(() => api.misInvitaciones(), [])
   const [qr, setQr] = useState('')
-  const [copiado, setCopiado] = useState(false)
   const [verQr, setVerQr] = useState(false)
   const code = inv.data?.code
   const link = code ? enlaceDe(code) : ''
@@ -24,15 +23,6 @@ export function InviteCard() {
   const texto = isPro
     ? `Te invito a ${APP_NAME}, la app de reparaciones y reformas. Regístrate con mi código ${code}:`
     : `Para reparaciones en casa uso ${APP_NAME}. Regístrate con mi código ${code}:`
-  async function copiar() {
-    try {
-      await navigator.clipboard.writeText(link)
-    } catch {
-      prompt('Copia tu enlace:', link)
-    }
-    setCopiado(true)
-    setTimeout(() => setCopiado(false), 3000)
-  }
   const d = inv.data
   return (
     <div className="card invite">
@@ -56,13 +46,7 @@ export function InviteCard() {
           <a className="btn sm" href={qr} download={`socorron-${code}.png`}>⬇️ Descargar QR para imprimir</a>
         </div>
       )}
-      <div className="row">
-        {navigator.share && (
-          <button className="btn primary grow" onClick={() => navigator.share({ title: APP_NAME, text: texto, url: link }).catch(() => {})}>📤 Compartir</button>
-        )}
-        <a className="btn grow" href={`https://wa.me/?text=${encodeURIComponent(texto + ' ' + link)}`} target="_blank" rel="noreferrer">WhatsApp</a>
-        <button className="btn grow" onClick={copiar}>{copiado ? '✓ Copiado' : '🔗 Copiar'}</button>
-      </div>
+      <Redes link={link} text={texto} title={APP_NAME} />
       {!isPro && (
         <div className="invite-stats small">
           <span><b>{d.invitados}</b> {d.invitados === 1 ? 'invitado' : 'invitados'}</span>
@@ -98,5 +82,49 @@ export function RefField({ value, onChange }) {
       <input value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} placeholder="Ej.: JAVI-4821" autoCapitalize="characters" maxLength={9} />
       {quien && <span className={'small ' + (quien.startsWith('✓') ? 'ok' : 'muted')}>{quien}</span>}
     </label>
+  )
+}
+
+// Compartir el perfil público en redes. Instagram, YouTube y TikTok no permiten publicar desde un enlace:
+// se copia el enlace para pegarlo en la bio, historia o descripción.
+export function Redes({ link, text, title }) {
+  const [copiado, setCopiado] = useState('')
+  const t = encodeURIComponent(text)
+  const u = encodeURIComponent(link)
+  const redes = [
+    { n: 'WhatsApp', c: 'wa', href: `https://wa.me/?text=${t}%20${u}` },
+    { n: 'Facebook', c: 'fb', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+    { n: 'X', c: 'x', href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
+    { n: 'Email', c: 'em', href: `mailto:?subject=${encodeURIComponent(title)}&body=${t}%20${u}` },
+  ]
+  const copiar = async (para) => {
+    try {
+      await navigator.clipboard.writeText(link)
+    } catch {
+      prompt('Copia tu enlace:', link)
+    }
+    setCopiado(para)
+    setTimeout(() => setCopiado(''), 6000)
+  }
+  return (
+    <div>
+      <div className="share-grid">
+        {redes.map((r) => (
+          <a key={r.n} className={'share-btn ' + r.c} href={r.href} target="_blank" rel="noreferrer">{r.n}</a>
+        ))}
+        {['Instagram', 'YouTube', 'TikTok'].map((n) => (
+          <button key={n} type="button" className={'share-btn ' + n.toLowerCase()} onClick={() => copiar(n)}>{n}</button>
+        ))}
+        <button type="button" className="share-btn copy" onClick={() => copiar('enlace')}>🔗 Copiar enlace</button>
+      </div>
+      {copiado && (
+        <p className="ok small">
+          ✓ Enlace copiado.{' '}
+          {copiado === 'Instagram' && 'Pégalo en tu biografía de Instagram o en una historia con el sticker de enlace.'}
+          {copiado === 'YouTube' && 'Pégalo en la descripción de tus vídeos o en los enlaces de tu canal.'}
+          {copiado === 'TikTok' && 'Pégalo en tu biografía de TikTok o en la descripción de un vídeo.'}
+        </p>
+      )}
+    </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, createContext, useContext } from 'react'
 import { api } from './api'
+import { ChevronLeft } from './icons'
 import { catNombre as catNombreUI } from './config'
 
 // ─── Sesión ───
@@ -56,7 +57,7 @@ export function Header({ title, back }) {
     <header className="top">
       {back && (
         <button className="back" onClick={() => (history.length > 1 ? history.back() : go('/'))} aria-label="Volver">
-          ‹
+          <ChevronLeft size={26} aria-hidden="true" />
         </button>
       )}
       <h1>{title}</h1>
@@ -160,7 +161,61 @@ export function Gallery({ photos }) {
 export const fecha = (iso) =>
   new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-export const Loading = () => <p className="muted center pad">Cargando…</p>
+// Mientras carga: tarjetas grises que se mueven (la pantalla no salta al llegar los datos)
+export const Loading = ({ n = 3 }) => (
+  <div className="skel-wrap" aria-busy="true" aria-label="Cargando">
+    {Array.from({ length: n }, (_, i) => (
+      <div key={i} className="skel-card">
+        <div className="skel skel-circle" />
+        <div className="grow">
+          <div className="skel skel-line" style={{ width: '60%' }} />
+          <div className="skel skel-line" style={{ width: '85%' }} />
+        </div>
+      </div>
+    ))}
+  </div>
+)
+
+// ─── Avisos breves (toasts) y preguntas de confirmación con estilo de la app ───
+const oyentes = new Set()
+const emitir = (e) => oyentes.forEach((f) => f(e))
+export const toast = (texto, tipo = 'ok') => emitir({ k: 'toast', texto, tipo })
+// pregunta('¿Seguro?', { si: 'Sí, cancelar', peligro: true }) → Promise<boolean>
+export const pregunta = (texto, op = {}) => new Promise((res) => emitir({ k: 'pregunta', texto, op, res }))
+
+export function Avisos() {
+  const [toasts, setToasts] = useState([])
+  const [q, setQ] = useState(null)
+  useEffect(() => {
+    const f = (e) => {
+      if (e.k === 'pregunta') return setQ(e)
+      const id = Math.random()
+      setToasts((t) => [...t.slice(-2), { ...e, id }])
+      setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), e.tipo === 'error' ? 5000 : 2800)
+    }
+    oyentes.add(f)
+    return () => oyentes.delete(f)
+  }, [])
+  const responder = (v) => { q.res(v); setQ(null) }
+  return (
+    <>
+      <div className="toasts" role="status" aria-live="polite">
+        {toasts.map((t) => <div key={t.id} className={'toast ' + t.tipo}>{t.tipo === 'error' ? '⚠️ ' : '✓ '}{t.texto}</div>)}
+      </div>
+      {q && (
+        <div className="dlg-fondo" onClick={() => responder(false)}>
+          <div className="dlg" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p>{q.texto}</p>
+            <div className="row">
+              <button className="btn grow" onClick={() => responder(false)}>{q.op.no || 'Volver'}</button>
+              <button className={'btn grow ' + (q.op.peligro ? 'danger' : 'primary')} autoFocus onClick={() => responder(true)}>{q.op.si || 'Sí'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
 
 export function Avatar({ p, size }) {
   return (
@@ -184,7 +239,9 @@ export function PushCard({ text }) {
       setState(m.pushSupported() ? 'off' : 'unsupported')
     })
   }, [])
-  if (state === 'on' || state === 'checking' || state === 'unsupported') return null
+  const luego = Number(localStorage.getItem('push_luego') || 0) > Date.now()
+  if (state === 'on' || state === 'checking' || state === 'unsupported' || luego) return null
+  const ahoraNo = () => { localStorage.setItem('push_luego', String(Date.now() + 7 * 864e5)); setState('checking') }
   async function enable() {
     setErr('')
     try {
@@ -203,9 +260,13 @@ export function PushCard({ text }) {
       ) : (
         <>
           <p className="small">{text}</p>
-          <button className="btn primary sm" onClick={enable}>Activar avisos</button>
+          <div className="row">
+            <button className="btn primary sm" onClick={enable}>Activar avisos</button>
+            <button className="btn link sm" onClick={ahoraNo}>Ahora no</button>
+          </div>
         </>
       )}
+      {state === 'ios' && <button className="btn link sm" onClick={ahoraNo}>Ahora no</button>}
       {err && <p className="error">{err}</p>}
     </div>
   )
@@ -251,7 +312,7 @@ export function ReportBlock({ targetId, jobId }) {
     }
   }
   async function toggleBlock() {
-    if (!blocked.data && !confirm('¿Bloquear a este usuario? No volveréis a coincidir en solicitudes ni urgencias.')) return
+    if (!blocked.data && !(await pregunta('¿Bloquear a este usuario? No volveréis a coincidir en solicitudes ni urgencias.', { si: 'Bloquear', peligro: true }))) return
     await (blocked.data ? api.unblock(targetId) : api.block(targetId))
     blocked.reload()
   }

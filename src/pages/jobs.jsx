@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { CatIcon } from '../icons'
 import { api } from '../api'
 import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, plazoDe, avisoTerminadoDe, HORAS_OFERTA, MINUTOS_URGENCIA, lugar, nombreCompleto } from '../config'
-import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock, FavButton } from '../ui'
+import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock, FavButton, toast, pregunta } from '../ui'
 
 export function JobRow({ j, badge }) {
   return (
     <div className="card job" role="link" tabIndex={0} onClick={() => go(`/trabajo/${j.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`/trabajo/${j.id}`)}>
-      <span className="ico">{catIcono(j.category)}</span>
+      <span className="ico"><CatIcon id={j.category} size={22} /></span>
       <div className="grow">
         <b>{j.type === 'urgencia' ? '🚨 ' : ''}{catNombre(j.category)}</b>
         <div className="small muted ellipsis">{j.description}</div>
@@ -47,7 +48,9 @@ const hora = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', m
 
 export function JobDetail({ id }) {
   const { me } = useSession()
-  const job = useLoad(() => api.getJob(id), [id], 8000)
+  const job = useLoad(() => api.getJob(id), [id], 15000)
+  // Tiempo real: llegada, aceptado, terminado… se ven al momento (la consulta cada 15 s queda de reserva)
+  useEffect(() => api.escucharTrabajo?.(id, (t) => t === 'trabajo' && job.reload()), [id]) // eslint-disable-line
   const j = job.data
   const isClient = j && j.client_id === me.id
   const otherId = j && (isClient ? j.pro_id : j.client_id)
@@ -75,20 +78,22 @@ export function JobDetail({ id }) {
         if (!navigator.geolocation) return ok(null)
         navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 })
       })
-      if (!pos && !confirm('No hemos podido ver tu ubicación (actívala en el móvil para que el cliente vea que estás allí). ¿Marcar igualmente que has llegado?')) return
+      if (!pos && !(await pregunta('No hemos podido ver tu ubicación (actívala en el móvil para que el cliente vea que estás allí). ¿Marcar igualmente que has llegado?', { si: 'Marcar igualmente' }))) return
       await api.marcarLlegada(j.id, pos?.coords.latitude, pos?.coords.longitude)
     } finally {
       setLlegando(false)
     }
   }
 
-  const act = async (fn) => {
+  const act = async (fn, ok) => {
     setErr('')
     sessionStorage.removeItem('job_msg_' + id)
     try {
       await fn()
+      if (ok) toast(ok)
     } catch (e) {
       setErr(e.message)
+      toast(e.message, 'error')
     }
     job.reload()
     offers.reload()
@@ -141,7 +146,7 @@ export function JobDetail({ id }) {
             </div>
             {pendientes.length > 0 && <p className="small muted">El primero que acepte se queda el trabajo. Tienen {HORAS_OFERTA} h para responder.</p>}
             {puedeAmpliar && (
-              <button className="btn primary" style={{ marginTop: 8, width: '100%' }} onClick={() => act(() => api.sendOffers(j.id))}>
+              <button className="btn primary" style={{ marginTop: 8, width: '100%' }} onClick={() => act(() => api.sendOffers(j.id), 'Enviada a más profesionales')}>
                 Enviar a otros profesionales
               </button>
             )}
@@ -168,7 +173,7 @@ export function JobDetail({ id }) {
           <div className="card">
             {phone.data && !j.llegada_at && <a className="btn primary" style={{ width: '100%' }} href={`tel:${phone.data.replace(/\s/g, '')}`}>📞 Llamar al cliente antes de ir</a>}
             {!j.llegada_at && !j.ausencia && (
-              <button className="btn primary" style={{ width: '100%', marginTop: 8 }} disabled={llegando} onClick={() => act(marcarLlegada)}>
+              <button className="btn primary" style={{ width: '100%', marginTop: 8 }} disabled={llegando} onClick={() => act(marcarLlegada, 'Avisado: el cliente sabe que has llegado')}>
                 {llegando ? 'Comprobando tu ubicación…' : '📍 He llegado'}
               </button>
             )}
@@ -180,7 +185,7 @@ export function JobDetail({ id }) {
             )}
             {!j.ausencia && !j.en_casa_at && (
               <button className="btn" style={{ width: '100%', marginTop: 8 }}
-                onClick={() => confirm('¿Llamaste al cliente antes de ir? Márcalo solo si fuiste a la dirección y no había nadie. El cliente recibirá un aviso y podrá negarlo.') && act(() => api.reportarAusencia(j.id))}>
+                onClick={async () => (await pregunta('¿Llamaste al cliente antes de ir? Márcalo solo si fuiste a la dirección y no había nadie. El cliente recibirá un aviso y podrá negarlo.')) && act(() => api.reportarAusencia(j.id), 'Anotado. El cliente recibe un aviso')}>
                 🚪 Fui y el cliente no estaba
               </button>
             )}
@@ -191,7 +196,7 @@ export function JobDetail({ id }) {
         {isClient && j.status === 'aceptado' && j.llegada_at && !j.en_casa_at && (
           <div className="card ok">
             <b>🚪 {other.data?.name?.split(' ')[0] || 'El profesional'} ha llegado ({hora(j.llegada_at)}).</b> Cuando esté contigo, confírmalo.
-            <button className="btn primary" style={{ width: '100%', marginTop: 8 }} onClick={() => act(() => api.confirmarEnCasa(j.id))}>✓ El profesional está en mi casa</button>
+            <button className="btn primary" style={{ width: '100%', marginTop: 8 }} onClick={() => act(() => api.confirmarEnCasa(j.id), 'Confirmado. El profesional ha recibido el aviso')}>✓ El profesional está en mi casa</button>
           </div>
         )}
         {isClient && j.en_casa_at && <p className="small center ok-text">✓ Confirmaste que el profesional está en tu casa ({hora(j.en_casa_at)}).</p>}
@@ -200,7 +205,7 @@ export function JobDetail({ id }) {
             <b>El profesional indica que fue y no estabas.</b> Si es así, llámale o escríbele para quedar otro día. Si no estabas varias veces, durante un tiempo no podrás pedir urgencias.
             <div className="row" style={{ marginTop: 8 }}>
               {phone.data && <a className="btn primary grow" href={`tel:${phone.data.replace(/\s/g, '')}`}>📞 Llamar</a>}
-              <button className="btn grow" onClick={() => confirm('¿Seguro que estabas en casa? Lo revisará el administrador.') && act(() => api.disputarAusencia(j.id))}>Sí estaba</button>
+              <button className="btn grow" onClick={async () => (await pregunta('¿Seguro que estabas en casa? Lo revisará el administrador.')) && act(() => api.disputarAusencia(j.id), 'Lo revisará el administrador')}>Sí estaba</button>
             </div>
           </div>
         )}
@@ -211,15 +216,15 @@ export function JobDetail({ id }) {
         {isClient && j.status === 'aceptado' && Date.now() > avisoTerminadoDe(j) && (
           <div className="card warn">
             <b>¿Ya está terminado el trabajo?</b> Si está hecho, márcalo como terminado y podrás valorar al profesional.
-            <button className="btn primary" style={{ width: '100%', marginTop: 8 }} onClick={() => act(() => api.setStatus(j.id, 'terminado'))}>Sí, está terminado</button>
+            <button className="btn primary" style={{ width: '100%', marginTop: 8 }} onClick={() => act(() => api.setStatus(j.id, 'terminado'), 'Trabajo terminado')}>Sí, está terminado</button>
           </div>
         )}
         {isClient && plazoDe(j) && ['aceptado', 'terminado'].includes(j.status) && j.cumplido == null && (j.status === 'terminado' || Date.now() > plazoDe(j)) && (
           <div className="card warn">
             <b>¿Fue {other.data?.name?.split(' ')[0] || 'el profesional'} en el horario acordado ({j.disponible || URGENCIA.find((u) => u.id === j.urgency)?.nombre})?</b>
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="btn primary grow" onClick={() => act(() => api.marcarCumplido(j.id, true))}>Sí, a tiempo</button>
-              <button className="btn grow" onClick={() => confirm('¿Confirmas que no fue en el horario acordado? Recibirá menos solicitudes.') && act(() => api.marcarCumplido(j.id, false))}>No vino a tiempo</button>
+              <button className="btn primary grow" onClick={() => act(() => api.marcarCumplido(j.id, true), 'Gracias por contarlo')}>Sí, a tiempo</button>
+              <button className="btn grow" onClick={async () => (await pregunta('¿Confirmas que no fue en el horario acordado? Recibirá menos solicitudes.')) && act(() => api.marcarCumplido(j.id, false), 'Anotado')}>No vino a tiempo</button>
             </div>
           </div>
         )}
@@ -229,7 +234,7 @@ export function JobDetail({ id }) {
           {myOffer.data?.status === 'pendiente' && !confirmar && (
             <>
               <button className="btn primary" onClick={() => setConfirmar('oferta')}>Aceptar el trabajo</button>
-              <button className="btn" onClick={() => act(() => api.rejectOffer(myOffer.data.id))}>Rechazar</button>
+              <button className="btn" onClick={() => act(() => api.rejectOffer(myOffer.data.id), 'Solicitud rechazada')}>Rechazar</button>
               <p className="small muted center">Se ha enviado a varios profesionales: el primero que acepta se lo queda.</p>
             </>
           )}
@@ -255,9 +260,9 @@ export function JobDetail({ id }) {
             </div>
           )}
           {isClient && ['pendiente', 'abierta'].includes(j.status) && (
-            <button className="btn" onClick={() => confirm('¿Cancelar la solicitud?') && act(() => api.setStatus(j.id, 'cancelado'))}>Cancelar solicitud</button>
+            <button className="btn" onClick={async () => (await pregunta('¿Cancelar la solicitud?', { si: 'Sí, cancelar', no: 'No', peligro: true })) && act(() => api.setStatus(j.id, 'cancelado'), 'Solicitud cancelada')}>Cancelar solicitud</button>
           )}
-          {j.status === 'aceptado' && <button className="btn primary" onClick={() => confirm('¿Marcar el trabajo como terminado?') && act(() => api.setStatus(j.id, 'terminado'))}>Marcar como terminado</button>}
+          {j.status === 'aceptado' && <button className="btn primary" onClick={async () => (await pregunta('¿Marcar el trabajo como terminado?', { si: 'Sí, terminado' })) && act(() => api.setStatus(j.id, 'terminado'), 'Trabajo terminado')}>Marcar como terminado</button>}
         </div>
         {j.status === 'abierta' && (
           <p className="muted small center">
@@ -268,8 +273,8 @@ export function JobDetail({ id }) {
         {j.status === 'caducada' && isClient && (
           <div className="card form">
             <b>Nadie ha podido aceptar tu urgencia en {MINUTOS_URGENCIA} minutos</b>
-            <button className="btn danger" onClick={() => act(() => api.reopenUrgencia(j.id))}>Volver a avisar ({MINUTOS_URGENCIA} min más)</button>
-            <button className="btn primary" onClick={() => act(() => api.urgenciaADirecta(j.id))}>Pedir presupuesto normal a 3 profesionales</button>
+            <button className="btn danger" onClick={() => act(() => api.reopenUrgencia(j.id), 'Urgencia enviada otra vez')}>Volver a avisar ({MINUTOS_URGENCIA} min más)</button>
+            <button className="btn primary" onClick={() => act(() => api.urgenciaADirecta(j.id), 'Enviada como presupuesto')}>Pedir presupuesto normal a 3 profesionales</button>
           </div>
         )}
         {j.status === 'caducada' && !isClient && <p className="muted center">Esta urgencia ha caducado.</p>}
@@ -380,7 +385,9 @@ function ReviewBox({ job, toId }) {
 
 function Chat({ jobId }) {
   const { me } = useSession()
-  const msgs = useLoad(() => api.listMessages(jobId), [jobId], 4000)
+  const msgs = useLoad(() => api.listMessages(jobId), [jobId], 15000)
+  const [enviando, setEnviando] = useState([]) // se ven al momento, antes de que confirme el servidor
+  useEffect(() => api.escucharTrabajo?.(jobId, (tipo) => tipo === 'mensaje' && msgs.reload()), [jobId]) // eslint-disable-line
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -389,18 +396,22 @@ function Chat({ jobId }) {
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' })
     if (msgs.data) api.markRead(jobId).catch(() => {})
-  }, [msgs.data?.length]) // eslint-disable-line
+  }, [msgs.data?.length, enviando.length]) // eslint-disable-line
   async function send(e) {
     e.preventDefault()
     if (!text.trim()) return
-    const t = text
+    const t = text.trim()
+    const tmp = { id: 'tmp' + Date.now(), text: t, sender_id: me.id, created_at: new Date().toISOString(), tmp: true }
     setText('')
+    setEnviando((x) => [...x, tmp])
     try {
-      await api.sendMessage(jobId, t.trim())
+      await api.sendMessage(jobId, t)
+      await msgs.reload()
     } catch (e) {
       setErr(e.message)
+      setText(t)
     }
-    msgs.reload()
+    setEnviando((x) => x.filter((m) => m.id !== tmp.id))
   }
   async function sendPhoto(e) {
     const file = e.target.files[0]
@@ -422,11 +433,11 @@ function Chat({ jobId }) {
       <b>Chat</b>
       <div className="msgs">
         {msgs.data?.length === 0 && <p className="muted small">Escribe para acordar día, hora y presupuesto.</p>}
-        {msgs.data?.map((m) => (
-          <div key={m.id} className={'msg ' + (m.sender_id === me.id ? 'me' : '')}>
+        {[...(msgs.data || []), ...enviando].map((m) => (
+          <div key={m.id} className={'msg ' + (m.sender_id === me.id ? 'me' : '') + (m.tmp ? ' tmp' : '')}>
             {m.photo && <img src={m.photo} loading="lazy" decoding="async" alt="" onClick={() => setZoom(m.photo)} />}
             {m.text}
-            <small>{fecha(m.created_at)}</small>
+            <small>{m.tmp ? 'Enviando…' : fecha(m.created_at)}</small>
           </div>
         ))}
         <div ref={end} />

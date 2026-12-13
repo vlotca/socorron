@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { catNombre, lugar } from '../config'
-import { Header, useLoad, fecha, Loading, StatusBadge, go } from '../ui'
+import { Header, useLoad, fecha, Loading, StatusBadge, go, pregunta } from '../ui'
 
 export function Admin() {
   const [tab, setTab] = useState('denuncias')
@@ -99,7 +99,7 @@ function Users({ onlyVerif }) {
           )}
           <div className="row">
             {x.role === 'pro' && <button className="btn link small" onClick={() => go(`/pro/${x.id}`)}>Ver perfil</button>}
-            <button className="btn sm" onClick={async () => { if (confirm(x.blocked ? '¿Desbloquear?' : '¿Bloquear esta cuenta? No podrá usar la app.')) { await api.adminSetBlocked(x.id, !x.blocked); u.reload() } }}>
+            <button className="btn sm" onClick={async () => { if (await pregunta(x.blocked ? '¿Desbloquear?' : '¿Bloquear esta cuenta? No podrá usar la app.', { si: x.blocked ? 'Desbloquear' : 'Bloquear', peligro: !x.blocked })) { await api.adminSetBlocked(x.id, !x.blocked); u.reload() } }}>
               {x.blocked ? 'Desbloquear' : 'Bloquear cuenta'}
             </button>
           </div>

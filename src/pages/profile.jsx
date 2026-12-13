@@ -1,10 +1,11 @@
 import { InviteCard } from './invite'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { CatIcon } from '../icons'
 import { CATEGORIAS, textoCobro, zonasDe, nombreZona } from '../config'
 import { ZoneSelect } from './auth'
 import { AddressPicker } from './address'
-import { Header, PhotoPicker, Stars, useSession, go, Avatar, Verified } from '../ui'
+import { Header, PhotoPicker, Stars, useSession, go, Avatar, Verified, toast } from '../ui'
 import { MfaSettings } from './mfa'
 
 export function MyProfile() {
@@ -28,6 +29,7 @@ export function MyProfile() {
       await api.updateProfile(patch)
       await refresh()
       setMsg('Guardado ✓')
+      toast('Perfil guardado')
       setTimeout(() => setMsg(''), 2000)
     } catch (e) {
       setErr(e.message)
@@ -92,7 +94,7 @@ export function MyProfile() {
                 <div className="tags">
                   {CATEGORIAS.map((c) => (
                     <button type="button" key={c.id} className={'tag sel ' + (f.trades.includes(c.id) ? 'on' : '')} onClick={() => toggleTrade(c.id)}>
-                      {c.icono} {c.nombre}
+                      <CatIcon id={c.id} size={14} /> {c.nombre}
                     </button>
                   ))}
                 </div>
