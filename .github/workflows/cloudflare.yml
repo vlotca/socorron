@@ -1,0 +1,29 @@
+name: Publicar en Cloudflare Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: cloudflare, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      # Solo publica cuando el repo tiene los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID; sin ellos termina sin error
+      - id: chk
+        run: if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo ok=1 >> $GITHUB_OUTPUT; else echo "::notice::Lipsesc secretele Cloudflare / Faltan los secretos de Cloudflare"; fi
+      - if: steps.chk.outputs.ok
+        uses: actions/checkout@v4
+      - if: steps.chk.outputs.ok
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - if: steps.chk.outputs.ok
+        run: npm ci && npm run build
+      - if: steps.chk.outputs.ok
+        run: npx --yes wrangler@4 pages project create socorron --production-branch=main || true
+      - if: steps.chk.outputs.ok
+        run: npx --yes wrangler@4 pages deploy dist --project-name=socorron --branch=main --commit-dirty=true
