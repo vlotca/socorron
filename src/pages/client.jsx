@@ -83,7 +83,7 @@ export function ProList({ query }) {
           <ZoneSelect value={zone} onChange={setZone} placeholder="Todas las provincias" />
         </div>
         {pros.loading && <Loading />}
-        {pros.data?.length === 0 && <p className="muted center pad">No hay profesionales en esta provincia todavía. Prueba otra o usa URGENCIA.</p>}
+        {pros.data?.length === 0 && <p className="muted center pad">No hay profesionales en esta provincia todavía. {CATEGORIAS.find((c) => c.id === cat)?.sinUrgencia ? 'Prueba otra provincia o pide presupuesto y te avisamos cuando alguien acepte.' : 'Prueba otra o usa URGENCIA.'}</p>}
         {pros.data?.map((p) => <ProCard key={p.id} p={p} />)}
       </main>
     </>
