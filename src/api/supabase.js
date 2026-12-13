@@ -96,7 +96,15 @@ export function makeSupabaseApi(url, key) {
       const f = ok(await sb.auth.mfa.listFactors())
       for (const x of f.all.filter((x) => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id })
       const d = ok(await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Socorrón', friendlyName: 'Socorrón ' + Date.now() }))
-      return { factorId: d.id, qr: d.totp.qr_code, secret: d.totp.secret }
+      // El QR se hace aquí: el de Supabase pone el dominio (vlotca.github.io) como nombre en el autenticador
+      const email = (await sb.auth.getUser()).data.user?.email || ''
+      const iss = encodeURIComponent('Socorrón')
+      const uri = `otpauth://totp/${iss}:${encodeURIComponent(email)}?secret=${d.totp.secret}&issuer=${iss}&algorithm=SHA1&digits=6&period=30`
+      let qr = d.totp.qr_code
+      try {
+        qr = await (await import('qrcode')).toDataURL(uri, { width: 400, margin: 2 })
+      } catch { /* si falla, se usa el de Supabase */ }
+      return { factorId: d.id, qr, secret: d.totp.secret }
     },
     async mfaVerify(factorId, code) {
       if (!factorId) factorId = ok(await sb.auth.mfa.listFactors()).totp[0]?.id
