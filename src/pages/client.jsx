@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, BONO_PCT, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
+import { CATEGORIAS, CATEGORIAS_URGENCIA, URGENCIA, PRECIO_URGENCIA, BONO_PCT, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton, UnreadCard } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
@@ -164,7 +164,8 @@ export function NewJob({ proId, urgent, query }) {
   const [dir, setDir] = useState(habitual) // { address, zone, town, data }
   const [guardar, setGuardar] = useState(!habitual && 'direccion' in me)
   const set = (k) => (v) => setF((f) => ({ ...f, [k]: v?.target ? v.target.value : v }))
-  const cats = pro.data ? CATEGORIAS.filter((c) => pro.data.trades.includes(c.id)) : CATEGORIAS
+  const lista = urgent ? CATEGORIAS_URGENCIA : CATEGORIAS
+  const cats = pro.data ? lista.filter((c) => pro.data.trades.includes(c.id)) : lista
   const base = urgent && f.category ? PRECIO_URGENCIA[f.category] : null
   const inv = useLoad(() => (urgent ? api.misInvitaciones().catch(() => null) : null), [urgent])
   const d = inv.data

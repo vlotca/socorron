@@ -9,7 +9,10 @@ export const CATEGORIAS = [
   { id: 'carpinteria', nombre: 'Carpintería', icono: '🪚' },
   { id: 'pintura', nombre: 'Pintura', icono: '🎨' },
   { id: 'manitas', nombre: 'Manitas general', icono: '🔧' },
+  // Obra pequeña: solo por presupuesto, no se puede pedir como urgencia
+  { id: 'banera_ducha', nombre: 'Cambio bañera por plato de ducha', icono: '🛁', sinUrgencia: true },
 ]
+export const CATEGORIAS_URGENCIA = CATEGORIAS.filter((c) => !c.sinUrgencia)
 
 // Zonas = capitales de provincia de España (cada una cubre su provincia). El profesional elige en cuáles trabaja;
 // la del cliente se saca del código postal de su dirección (los 2 primeros dígitos = provincia).
