@@ -39,16 +39,18 @@ const PRO = [
 
 export function Faq() {
   const me = useSession()?.me
-  const [rol, setRol] = useState(me?.role === 'pro' ? 'pro' : 'cliente')
+  const [elegido, setRol] = useState('cliente')
+  const rol = me ? (me.role === 'pro' ? 'pro' : 'cliente') : elegido
   const lista = rol === 'pro' ? PRO : CLIENTE
   return (
     <>
       <Header title="Preguntas frecuentes" back={!me} />
       <main className="faq">
-        <div className="tabs">
+        {/* Con sesión: cada uno ve solo lo suyo. Sin sesión: se puede elegir */}
+        {!me && <div className="tabs">
           <button className={rol === 'cliente' ? 'on' : ''} onClick={() => setRol('cliente')}>Clientes</button>
           <button className={rol === 'pro' ? 'on' : ''} onClick={() => setRol('pro')}>Profesionales</button>
-        </div>
+        </div>}
         {lista.map(([q, a]) => (
           <details key={q} className="card">
             <summary>{q}</summary>
