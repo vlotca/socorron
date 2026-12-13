@@ -11,6 +11,7 @@ import { refreshPush } from './lib/push'
 
 // Pantallas poco usadas: se descargan solo al abrirlas
 const Legal = lazy(() => import('./pages/legal').then((m) => ({ default: m.Legal })))
+const Faq = lazy(() => import('./pages/faq').then((m) => ({ default: m.Faq })))
 const Admin = lazy(() => import('./pages/admin').then((m) => ({ default: m.Admin })))
 
 export default function App() {
@@ -53,6 +54,7 @@ export default function App() {
   }, [me?.id])
 
   // Páginas públicas (sin cuenta)
+  if (path === '/ayuda' && !me?.id) return <div className="page"><SessionCtx.Provider value={null}><Suspense fallback={<Loading />}><Faq /></Suspense></SessionCtx.Provider></div>
   if (path === '/legal') return <div className="page"><SessionCtx.Provider value={me ? { me, refresh } : null}><Suspense fallback={<Loading />}><Legal /></Suspense></SessionCtx.Provider></div>
   if (me === undefined) return <Loading />
   if (seg[0] === 'p' && !me?.id) return <div className="page"><SessionCtx.Provider value={null}><ProProfile id={seg[1]} /></SessionCtx.Provider></div>
@@ -70,11 +72,12 @@ export default function App() {
     case 'trabajos': page = <Jobs />; break
     case 'trabajo': page = <JobDetail id={seg[1]} />; break
     case 'perfil': page = <MyProfile />; break
+    case 'ayuda': page = <Faq />; break
     case 'borrar-cuenta': page = <DeleteAccount />; break
     case 'admin': page = me.is_admin ? <Admin /> : null; break
     default: page = me.role === 'pro' ? <ProHome /> : <ClientHome />
   }
-  const tab = seg[0] === 'trabajos' || seg[0] === 'trabajo' ? 't' : seg[0] === 'perfil' ? 'p' : seg[0] === 'admin' ? 'a' : 'h'
+  const tab = seg[0] === 'trabajos' || seg[0] === 'trabajo' ? 't' : seg[0] === 'perfil' ? 'p' : seg[0] === 'admin' ? 'a' : seg[0] === 'ayuda' ? 'f' : 'h'
 
   return (
     <SessionCtx.Provider value={{ me, refresh }}>
@@ -91,6 +94,7 @@ function TabBar({ tab, admin }) {
     <nav className="tabbar">
       <a href="#/" className={tab === 'h' ? 'on' : ''}><span>🏠</span>Inicio</a>
       <a href="#/trabajos" className={tab === 't' ? 'on' : ''}><span>📋{unread > 0 && <i className="tab-badge">{unread}</i>}</span>Trabajos</a>
+      <a href="#/ayuda" className={tab === 'f' ? 'on' : ''}><span>❓</span>Ayuda</a>
       <a href="#/perfil" className={tab === 'p' ? 'on' : ''}><span>👤</span>Perfil</a>
       {admin && <a href="#/admin" className={tab === 'a' ? 'on' : ''}><span>🛠️</span>Admin</a>}
     </nav>

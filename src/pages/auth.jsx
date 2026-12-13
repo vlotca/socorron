@@ -134,7 +134,7 @@ export function Login({ onDone }) {
           <button type="button" className="btn link" onClick={() => setTab('entrar')}>Volver</button>
         )}
       </form>
-      <p className="center small"><a href="#/legal">Privacidad y condiciones</a></p>
+      <p className="center small"><a href="#/ayuda">Preguntas frecuentes</a> · <a href="#/legal">Privacidad y condiciones</a></p>
 
     </div>
   )

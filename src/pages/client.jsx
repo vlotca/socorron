@@ -167,8 +167,10 @@ export function NewJob({ proId, urgent, query }) {
   const cats = pro.data ? CATEGORIAS.filter((c) => pro.data.trades.includes(c.id)) : CATEGORIAS
   const base = urgent && f.category ? PRECIO_URGENCIA[f.category] : null
   const inv = useLoad(() => (urgent ? api.misInvitaciones().catch(() => null) : null), [urgent])
-  const conBono = !!(inv.data && (inv.data.estrella || inv.data.bonos > 0))
-  const price = base && conBono ? Math.round(base * (1 - BONO_PCT) * 100) / 100 : base
+  const d = inv.data
+  const pct = !d ? 0 : d.estrella_pct === 10 ? 10 : d.bonos > 0 ? BONO_PCT * 100 : d.estrella_pct === 5 ? 5 : d.estrella && d.estrella_pct == null ? BONO_PCT * 100 : 0
+  const conBono = pct > 0
+  const price = base && conBono ? Math.round(base * (1 - pct / 100) * 100) / 100 : base
 
   async function submit(e) {
     e.preventDefault()
@@ -270,7 +272,7 @@ export function NewJob({ proId, urgent, query }) {
               <span>Primera hora</span>
               <b>{price} € + IVA</b>
               <small>{conIva(price)} € con IVA</small>
-              {conBono && <small className="bono">🎁 {inv.data.estrella ? 'Usuario estrella' : 'Tu bono'}: −10 % (antes {base} €)</small>}
+              {conBono && <small className="bono">🎁 {d.estrella_pct === 10 || !(d.bonos > 0) ? 'Usuario estrella' : 'Tu bono'}: −{pct} % (antes {base} €)</small>}
               <small>{TEXTO_PRECIO_URGENCIA}</small>
             </div>
           )}
