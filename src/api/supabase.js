@@ -9,6 +9,20 @@ export function makeSupabaseApi(url, key) {
     if (error) throw new Error(error.message)
     return data
   }
+  const passkeyOk = ({ data, error }) => {
+    if (!error) return data
+    const name = error.cause?.name || error.name
+    throw new Error(
+      {
+        passkey_disabled: 'La entrada con huella aún no está activada',
+        webauthn_credential_not_found: 'Ninguna cuenta usa esta huella. Entra con la contraseña y actívala en Mi perfil.',
+        webauthn_credential_exists: 'La huella ya está activada en este móvil',
+        ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: 'La huella ya está activada en este móvil',
+        too_many_passkeys: 'Tienes demasiados dispositivos con huella. Quita uno de la lista.',
+        email_not_confirmed: 'Confirma tu email: abre el enlace que te hemos enviado',
+      }[error.code] || (['NotAllowedError', 'AbortError'].includes(name) ? 'Cancelado o sin huella guardada en este dispositivo' : error.message),
+    )
+  }
   const uidNow = async () => {
     const { data } = await sb.auth.getSession()
     const id = data.session?.user?.id
@@ -85,6 +99,24 @@ export function makeSupabaseApi(url, key) {
     async deleteAccount() {
       ok(await sb.rpc('delete_my_account'))
       await sb.auth.signOut({ scope: 'local' })
+    },
+
+    // ─── Entrar con huella (passkey) ───
+    // Las passkeys van ligadas al dominio puesto en Supabase (Authentication → Passkeys): en github.io no valen
+    passkeySupported: () => !!window.PublicKeyCredential && !location.hostname.endsWith('github.io'),
+    async passkeySignIn() {
+      passkeyOk(await sb.auth.signInWithPasskey())
+    },
+    async passkeyAdd() {
+      passkeyOk(await sb.auth.registerPasskey())
+    },
+    // null = no está activado en Supabase
+    async passkeyList() {
+      const r = await sb.auth.passkey.list()
+      return r.error?.code === 'passkey_disabled' ? null : passkeyOk(r)
+    },
+    async passkeyDelete(passkeyId) {
+      passkeyOk(await sb.auth.passkey.delete({ passkeyId }))
     },
 
     // ─── Verificación en 2 pasos ───

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Fingerprint } from 'lucide-react'
 import { api } from '../api'
 import { RefField } from './invite'
 import { APP_NAME, ZONAS, nombreZona } from '../config'
@@ -78,6 +79,18 @@ export function Login({ onDone }) {
     setBusy(false)
   }
 
+  async function huella() {
+    setErr('')
+    setBusy(true)
+    try {
+      await api.passkeySignIn()
+      onDone()
+    } catch (e) {
+      setErr(e.message)
+    }
+    setBusy(false)
+  }
+
   return (
     <div className="login">
       <div className="brand">
@@ -127,6 +140,9 @@ export function Login({ onDone }) {
         <button className="btn primary" disabled={busy}>
           {busy ? '…' : tab === 'entrar' ? 'Entrar' : tab === 'olvido' ? 'Enviar enlace' : 'Crear cuenta'}
         </button>
+        {tab === 'entrar' && api.passkeySupported() && (
+          <button type="button" className="btn" disabled={busy} onClick={huella}><Fingerprint size={18} /> Entrar con huella</button>
+        )}
         {tab === 'entrar' && (
           <button type="button" className="btn link" onClick={() => { setTab('olvido'); setErr(''); setMsg('') }}>¿Has olvidado tu contraseña?</button>
         )}

@@ -7,6 +7,7 @@ import { ZoneSelect } from './auth'
 import { AddressPicker } from './address'
 import { Header, PhotoPicker, Stars, useSession, go, Avatar, Verified, toast } from '../ui'
 import { MfaSettings } from './mfa'
+import { PasskeySettings } from './passkey'
 
 export function MyProfile() {
   const { me, refresh } = useSession()
@@ -111,6 +112,7 @@ export function MyProfile() {
 
         {isPro && <Verification />}
         <PushSettings />
+        <PasskeySettings />
         <MfaSettings />
         <button className="btn" onClick={logout}>Cerrar sesión</button>
         <a className="btn link" href="#/legal">Privacidad y condiciones</a>
