@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Fingerprint } from 'lucide-react'
 import { api } from '../api'
+import { PasskeyAviso } from './passkey'
 import { RefField } from './invite'
 import { APP_NAME, ZONAS, nombreZona } from '../config'
 
@@ -150,6 +151,7 @@ export function Login({ onDone }) {
           <button type="button" className="btn link" onClick={() => setTab('entrar')}>Volver</button>
         )}
       </form>
+      {tab === 'entrar' && location.hostname.endsWith('github.io') && <PasskeyAviso />}
       <p className="center small"><a href="#/ayuda">Preguntas frecuentes</a> · <a href="#/legal">Privacidad y condiciones</a></p>
 
     </div>
